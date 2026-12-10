@@ -1,0 +1,16 @@
+{
+  "name": "AI测试面试口述陪练系统（120题）",
+  "short_name": "AI面试陪练",
+  "description": "北京 AI 初创 25~30k 测试面试口述刷题、教练递梯子引导与模拟电话面试系统",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%232563eb'/%3E%3Ctext x='64' y='78' text-anchor='middle' font-family='sans-serif' font-size='44' font-weight='800' fill='white'%3EQA%3C/text%3E%3C/svg%3E",
+      "sizes": "128x128",
+      "type": "image/svg+xml"
+    }
+  ]
+}
