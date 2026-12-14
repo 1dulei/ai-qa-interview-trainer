@@ -3,12 +3,14 @@
 
   const STORAGE_KEY = "ai_qa_trainer_progress_v1";
   const AI_CFG_KEY = "ai_qa_trainer_llm_cfg_v1";
+  const UI_PREF_KEY = "ai_qa_trainer_ui_pref_v1";
 
   const MODULE_META = [
-    { id: "ALL", name: "全部模块", short: "全部 120 题" },
+    { id: "ALL", name: "全部模块", short: "全部 134 题" },
+    { id: "M7", name: "M7 新简历深挖与靶向必考", short: "🔥 M7 简历/PW" },
     { id: "M1", name: "M1 代码逻辑挑错", short: "M1 代码挑错" },
     { id: "M2", name: "M2 算法与SQL逻辑", short: "M2 算法/SQL" },
-    { id: "M3", name: "M3 8年通用底座", short: "M3 工程底座" },
+    { id: "M3", name: "M3 6年+通用底座", short: "M3 工程底座" },
     { id: "M4", name: "M4 大模型与RAG", short: "M4 LLM/RAG" },
     { id: "M5", name: "M5 Agent/压测/AI提效", short: "M5 Agent/提效" },
     { id: "M6", name: "M6 CTO终面与期权", short: "M6 终面/期权" }
@@ -267,6 +269,11 @@
     document.getElementById("stat-today").textContent = `${todayArr.length} 题`;
     document.getElementById("stat-wrong").textContent = `${wrong} 题`;
     document.getElementById("stat-calls").textContent = String(state.progress.callSessions.length);
+    const bar = document.getElementById("top-progress-fill");
+    if (bar && questions.length > 0) {
+      const pct = Math.max(2, Math.round((mastered / questions.length) * 100));
+      bar.style.width = `${pct}%`;
+    }
   }
 
   function renderModuleTabs() {
@@ -337,13 +344,52 @@
         state.currentId = el.dataset.qid;
         renderQuestionStage(false);
         renderQuestionList();
-        // 手机竖屏选完题自动收起题单并滚动到题目顶部
-        if (window.innerWidth <= 960) {
-          setMobileSidebarOpen(false);
+        // 单栏沉浸模式或手机端：选完题自动收起抽屉，回到纯净作答舞台
+        if (!document.body.classList.contains("sidebar-pinned") || window.innerWidth <= 960) {
+          setDrawerOpen(false);
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
       });
     });
+  }
+
+  function loadUiPref() {
+    try {
+      const raw = localStorage.getItem(UI_PREF_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return { dark: false, pinned: false, lastId: null };
+  }
+
+  function saveUiPref(patch) {
+    const next = Object.assign(loadUiPref(), patch);
+    try {
+      localStorage.setItem(UI_PREF_KEY, JSON.stringify(next));
+    } catch (e) {}
+  }
+
+  function setDrawerOpen(open) {
+    document.body.classList.toggle("drawer-open", !!open);
+    const backdrop = document.getElementById("drawer-backdrop");
+    if (backdrop) backdrop.classList.toggle("hidden", !open);
+  }
+
+  function setSidebarPinned(pinned) {
+    document.body.classList.toggle("sidebar-pinned", !!pinned);
+    const pinBtn = document.getElementById("btn-pin-sidebar");
+    if (pinBtn) {
+      pinBtn.classList.toggle("pinned", !!pinned);
+      pinBtn.title = pinned ? "取消钉住（回到单栏沉浸模式）" : "钉住题单为双栏模式";
+    }
+    if (pinned) setDrawerOpen(false);
+    saveUiPref({ pinned: !!pinned });
+  }
+
+  function applyTheme(dark) {
+    document.body.classList.toggle("dark-mode", !!dark);
+    const btn = document.getElementById("btn-theme-toggle");
+    if (btn) btn.textContent = dark ? "☀️" : "🌙";
+    saveUiPref({ dark: !!dark });
   }
 
   function setMobileSidebarOpen(open) {
@@ -365,7 +411,7 @@
       hintBox.innerHTML = "";
     }
     const hintBtn = document.getElementById("btn-step-hint");
-    if (hintBtn) hintBtn.textContent = "💡 递个话头提示（不剧透全文）";
+    if (hintBtn) hintBtn.textContent = "💡 提示思路";
   }
 
   function renderLearnCard(q) {
@@ -386,12 +432,12 @@
     state.hintLevel = state.hintLevel >= 2 ? 0 : state.hintLevel + 1;
     if (state.hintLevel === 0) {
       box.classList.add("hidden");
-      btn.textContent = "💡 递个话头提示（不剧透全文）";
+      btn.textContent = "💡 提示思路";
       return;
     }
     box.classList.remove("hidden");
     if (state.hintLevel === 1) {
-      btn.textContent = "💡 还是有点卡？再点看一句话原理 (2/2)";
+      btn.textContent = "💡 再看原理 (2/2)";
       const hooks = q.rubric.map((r, i) => `<div>👉 <b>思考方向 ${i + 1}：</b>${escapeHtml(r.point)}</div>`).join("");
       box.innerHTML = `<div style="font-weight:700;margin-bottom:6px;">🛟 别紧张，顺着这 4 个破题方向自己试着串两句（不看全文）：</div>${hooks}`;
     } else {
@@ -423,6 +469,13 @@
     document.getElementById("q-scenario").textContent = q.scenario;
     const mobLbl = document.getElementById("mobile-sidebar-label");
     if (mobLbl) mobLbl.textContent = `📋 切题 / 选模块（当前：${q.id}）`;
+    const drawerLbl = document.getElementById("drawer-current-label");
+    if (drawerLbl) {
+      const list = getFilteredQuestions();
+      const pos = list.findIndex((item) => item.id === q.id);
+      drawerLbl.textContent = pos >= 0 ? `${q.id} · ${pos + 1}/${list.length}` : q.id;
+    }
+    saveUiPref({ lastId: q.id });
 
     const codeWrap = document.getElementById("q-code-wrap");
     const codeEl = document.getElementById("q-code");
@@ -451,8 +504,8 @@
     resultCard.classList.remove("hidden");
 
     const circle = document.getElementById("score-circle");
-    circle.textContent = isPeek ? "看解析" : `${evalRes.score}`;
-    circle.className = "score-circle " + (isPeek ? "" : evalRes.score >= 75 ? "high" : evalRes.score >= 50 ? "mid" : "low");
+    circle.textContent = isPeek ? "解析" : `${evalRes.score}`;
+    circle.className = "score-circle " + (isPeek ? "peek" : evalRes.score >= 75 ? "high" : evalRes.score >= 50 ? "mid" : "low");
 
     document.getElementById("score-title").textContent = isPeek
       ? "直接查看核心逻辑解析（建议看完后自己复述一遍）"
@@ -647,7 +700,7 @@
 
     const rubricStr = q.rubric.map((r, i) => `${i + 1}. ${r.point}：${r.desc}`).join("\n");
     const sysPrompt =
-      "你是北京一家 A~B 轮 AI 初创公司的质量总监/CTO，正在面试一位有 8 年测试经验、期望 25~30k + 期权的候选人。你注重底层逻辑、工程排障思维与业务闭环，不苛求背诵代码语法。请直接给出：1) 综合打分(0-100分)；2) 答得好的点；3) 漏掉的关键逻辑或容易在面试中被挑战的漏洞；4) 向候选人抛出 1 个犀利的后续追问。语言简洁直白。";
+      "你是北京一家 A~B 轮 AI 应用或成长型科技公司的质量总监/CTO，正在面试一位有 6 年+ 多端与 AI 评测实战经验、期望年总包 30~42 万（25~35k 总包）的候选人。你注重底层逻辑、工程排障思维与业务闭环，不苛求背诵代码语法。请直接给出：1) 综合打分(0-100分)；2) 答得好的点；3) 漏掉的关键逻辑或容易在面试中被挑战的漏洞；4) 向候选人抛出 1 个犀利的后续追问。语言简洁直白。";
 
     const firstUserMsg = `【面试题 ${q.id}】${q.title}\n【题目场景】${q.scenario}\n${q.code ? "【相关代码/日志】\n" + q.code + "\n" : ""}【参考核心踩分点】\n${rubricStr}\n\n【候选人的口述回答】\n${userAns}`;
 
@@ -1226,7 +1279,7 @@
           : `📉 较上一场波动 ${session.totalScore - prevScore} 分（新题变难正常，趁热重说一遍即可提分）`;
 
     document.getElementById("report-headline").textContent =
-      session.totalScore >= 80 ? "表现很稳！已接近北京 25~30k 电话面通过线" : "复盘黄金时间：把下面标红的漏项趁热重说一遍！";
+      session.totalScore >= 80 ? "表现很稳！已接近北京 25~35k 电话面通过线" : "复盘黄金时间：把下面标红的漏项趁热重说一遍！";
     document.getElementById("report-meta").textContent = `通话时长 ${formatDuration(session.durationSec)} · 共 ${results.length} 题 · ${deltaStr}`;
 
     const container = document.getElementById("call-report-items");
@@ -1584,7 +1637,7 @@
       const q = getCurrentQuestion();
       if (!q) return;
       const hooks = q.rubric.map((r, i) => `第${i + 1}点，${r.point}`).join("；");
-      const text = `这道题叫：${q.title}。记住四个核心破题口诀：${hooks}。下面听一遍 8 年老兵在面试现场的标准大白话回答：${q.spokenAnswer}`;
+      const text = `这道题叫：${q.title}。记住四个核心破题口诀：${hooks}。下面听一遍 6 年+ 资深测试在面试现场的标准大白话回答：${q.spokenAnswer}`;
       // 借用浏览器语音朗读（不依赖电话舱 active 状态）
       stopTts();
       if (!("speechSynthesis" in window)) {
@@ -1720,8 +1773,115 @@
       if (e.target === growthModal) growthModal.classList.add("hidden");
     });
 
+    // 沉浸模式：抽屉、钉住、工具下拉、深浅主题、快筛错题与解析续刷
+    const toolsDropdown = document.getElementById("tools-dropdown");
+    const closeToolsMenu = () => {
+      if (toolsDropdown) toolsDropdown.classList.add("hidden");
+    };
+
+    document.getElementById("btn-drawer-toggle").addEventListener("click", () => {
+      closeToolsMenu();
+      setDrawerOpen(!document.body.classList.contains("drawer-open"));
+    });
+    document.getElementById("drawer-backdrop").addEventListener("click", () => setDrawerOpen(false));
+    document.getElementById("btn-close-sidebar").addEventListener("click", () => setDrawerOpen(false));
+    document.getElementById("btn-pin-sidebar").addEventListener("click", () => {
+      const nextPinned = !document.body.classList.contains("sidebar-pinned");
+      setSidebarPinned(nextPinned);
+      showToast(nextPinned ? "📌 已钉住题单（双栏对照模式）" : "🧘 已切回单栏沉浸专注模式");
+    });
+
+    document.getElementById("btn-theme-toggle").addEventListener("click", () => {
+      applyTheme(!document.body.classList.contains("dark-mode"));
+    });
+
+    document.getElementById("btn-tools-menu").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toolsDropdown.classList.toggle("hidden");
+    });
+    toolsDropdown.addEventListener("click", () => closeToolsMenu());
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".tools-menu-wrap")) closeToolsMenu();
+    });
+
+    document.getElementById("btn-quick-wrong").addEventListener("click", () => {
+      state.mockIds = null;
+      state.activeModule = "ALL";
+      state.activeStatus = "wrong";
+      document.querySelectorAll("#status-filters .chip").forEach((c) => {
+        c.classList.toggle("active", c.dataset.status === "wrong");
+      });
+      const list = getFilteredQuestions();
+      if (list.length > 0) {
+        state.currentId = list[0].id;
+        renderAll();
+        showToast(`🔥 已切换至错题本专攻（共 ${list.length} 题）`);
+      } else {
+        showToast("🎉 太棒了！目前错题本是空的");
+      }
+    });
+
+    document.getElementById("btn-retry-after-peek").addEventListener("click", () => {
+      document.getElementById("result-card").classList.add("hidden");
+      const ta = document.getElementById("user-answer");
+      ta.focus();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      showToast("🙈 已遮住解析！趁热用自己的大白话复述一遍吧");
+    });
+
+    document.getElementById("btn-result-next").addEventListener("click", () => {
+      navigateRelative(1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // 沉浸键盘流快捷键
+    document.addEventListener("keydown", (e) => {
+      if (state.call && state.call.active) return;
+      const tag = (e.target && e.target.tagName || "").toLowerCase();
+      const inInput = tag === "textarea" || tag === "input" || tag === "select";
+
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        handleGrade(false);
+        return;
+      }
+      if (e.altKey && e.key === "ArrowLeft") {
+        e.preventDefault();
+        navigateRelative(-1);
+        return;
+      }
+      if (e.altKey && e.key === "ArrowRight") {
+        e.preventDefault();
+        navigateRelative(1);
+        return;
+      }
+      if (e.altKey && (e.key === "h" || e.key === "H")) {
+        e.preventDefault();
+        renderStepHint(getCurrentQuestion());
+        return;
+      }
+      if (e.key === "Escape") {
+        setDrawerOpen(false);
+        closeToolsMenu();
+        return;
+      }
+      if (!inInput && e.key === "[") {
+        e.preventDefault();
+        setDrawerOpen(!document.body.classList.contains("drawer-open"));
+      }
+    });
+
     setupVoiceInput();
     initTtsVoices();
+  }
+
+  function initUiPreferences() {
+    const pref = loadUiPref();
+    if (pref.dark) applyTheme(true);
+    if (pref.pinned && window.innerWidth > 960) setSidebarPinned(true);
+    if (pref.lastId && questions.some((q) => q.id === pref.lastId)) {
+      state.currentId = pref.lastId;
+    }
   }
 
   function renderAll() {
@@ -1731,6 +1891,7 @@
     renderQuestionStage(false);
   }
 
+  initUiPreferences();
   bindEvents();
   renderAll();
 })();

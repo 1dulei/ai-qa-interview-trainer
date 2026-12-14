@@ -1729,3 +1729,691 @@ textarea#user-answer:focus {
     font-size: 15px;
   }
 }
+
+
+/* =========================================================
+   沉浸化专注刷题布局（Zen Focus Mode + Drawer + Night Theme）
+   ========================================================= */
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --card-soft: #f8fafc;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+  --text: #0f172a;
+  --muted: #64748b;
+  --shadow: 0 2px 12px rgba(15, 23, 42, 0.045);
+  --shadow-lg: 0 18px 44px rgba(15, 23, 42, 0.14);
+}
+
+body.dark-mode {
+  --bg: #0b1120;
+  --card: #111827;
+  --card-soft: #172033;
+  --border: #1f2937;
+  --border-strong: #334155;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --success-bg: rgba(22, 163, 74, 0.14);
+  --success-border: rgba(34, 197, 94, 0.35);
+  --warn-bg: rgba(217, 119, 6, 0.14);
+  --warn-border: rgba(251, 191, 36, 0.35);
+  --danger-bg: rgba(220, 38, 38, 0.15);
+  --danger-border: rgba(248, 113, 113, 0.35);
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+.top-progress-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: transparent;
+  z-index: 60;
+}
+
+.top-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #2563eb, #10b981);
+  transition: width 0.3s ease;
+}
+
+/* 54px 极简禅意顶栏 */
+.topbar {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  height: 54px;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+body.dark-mode .topbar {
+  background: rgba(17, 24, 39, 0.88);
+}
+
+.topbar-left,
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.btn-drawer-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-drawer-toggle:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.drawer-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.brand {
+  gap: 8px;
+}
+
+.brand-badge {
+  background: var(--text);
+  color: var(--card);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 6px;
+  letter-spacing: 0.3px;
+}
+
+.brand h1 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.brand .subtitle {
+  display: none;
+}
+
+.topbar-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+  background: var(--card-soft);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 12px;
+  white-space: nowrap;
+}
+
+.mini-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mini-stat b {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.mini-stat-sep {
+  opacity: 0.4;
+}
+
+.mini-stat-wrong {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.mini-stat-wrong b {
+  color: var(--danger);
+}
+
+.mini-stat-wrong:hover {
+  text-decoration: underline;
+}
+
+.topbar-actions {
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+}
+
+.btn-ghost:hover {
+  background: var(--card-soft);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.btn-text {
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 10px;
+}
+
+.btn-text:hover {
+  color: var(--text);
+}
+
+.btn-icon {
+  padding: 6px 9px;
+  font-size: 15px;
+  border-radius: 8px;
+}
+
+.btn-sm-pill {
+  padding: 6px 13px;
+  font-size: 12.5px;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+/* 收纳下拉工具箱 */
+.tools-menu-wrap {
+  position: relative;
+}
+
+.tools-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 210px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s;
+}
+
+.dropdown-item:hover {
+  background: var(--card-soft);
+}
+
+.dropdown-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 6px;
+}
+
+/* 单栏居中沉浸工作区（默认专注模式） */
+.workspace {
+  display: block;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+/* 抽屉式题单（默认收起在左侧屏幕外） */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(2px);
+  z-index: 42;
+}
+
+.sidebar {
+  position: fixed;
+  top: 54px;
+  left: 0;
+  bottom: 0;
+  width: 348px;
+  max-width: 88vw;
+  max-height: none;
+  border-radius: 0 14px 14px 0;
+  border-left: none;
+  border-top: none;
+  z-index: 45;
+  transform: translateX(-105%);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: var(--shadow-lg);
+}
+
+body.drawer-open .sidebar {
+  transform: translateX(0);
+}
+
+/* 钉住双栏模式（用户主动点 📌 时生效） */
+body.sidebar-pinned .workspace {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 860px);
+  justify-content: center;
+  max-width: 1260px;
+  gap: 24px;
+  padding: 24px 20px 64px;
+}
+
+body.sidebar-pinned .sidebar {
+  position: sticky;
+  top: 74px;
+  width: auto;
+  max-width: none;
+  max-height: calc(100vh - 94px);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  transform: none;
+  box-shadow: var(--shadow);
+  z-index: 10;
+}
+
+body.sidebar-pinned .drawer-backdrop {
+  display: none !important;
+}
+
+.sidebar-drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-drawer-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.sidebar-drawer-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-icon-sm {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 7px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.btn-icon-sm:hover {
+  background: var(--card-soft);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.btn-icon-sm.pinned {
+  background: #eff6ff;
+  color: var(--primary);
+  border-color: #bfdbfe;
+}
+
+body.dark-mode .btn-icon-sm.pinned {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: rgba(59, 130, 246, 0.4);
+}
+
+.sidebar-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 沉浸答题卡视觉升级 */
+.card {
+  border-radius: 16px;
+  padding: 30px 32px;
+  border-color: var(--border);
+  background: var(--card);
+}
+
+.q-header {
+  margin-bottom: 16px;
+}
+
+.tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.tag-id {
+  background: var(--text);
+  color: var(--card);
+}
+
+.tag-module,
+.tag-cat,
+.tag-freq {
+  background: var(--card-soft);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.q-title {
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.42;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  margin-bottom: 16px;
+}
+
+.q-scenario {
+  background: var(--card-soft);
+  border-left: 3px solid var(--primary);
+  padding: 14px 18px;
+  border-radius: 0 10px 10px 0;
+  font-size: 15px;
+  line-height: 1.72;
+  color: var(--text);
+  opacity: 0.9;
+  margin-bottom: 18px;
+}
+
+.answer-box {
+  margin-top: 18px;
+}
+
+.answer-toolbar {
+  margin-bottom: 10px;
+}
+
+.answer-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.answer-label-sub {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+textarea#user-answer {
+  background: var(--card);
+  color: var(--text);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 16px 18px;
+  font-size: 15.5px;
+  line-height: 1.7;
+  min-height: 176px;
+}
+
+textarea#user-answer::placeholder {
+  color: var(--muted);
+  opacity: 0.78;
+}
+
+.btn-kbd {
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  font-size: 10.5px;
+  padding: 1px 5px;
+  margin-left: 2px;
+}
+
+.submit-row {
+  margin-top: 14px;
+}
+
+.shortcut-bar {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+body.dark-mode kbd {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+/* 修复“看解析”圆圈三字折行溢出 Bug */
+.score-circle {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.score-circle.peek {
+  font-size: 14px;
+  background: #475569;
+  letter-spacing: 0.5px;
+}
+
+.result-next-bar {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* 深色模式细节适配 */
+body.dark-mode .module-tab,
+body.dark-mode .search-input,
+body.dark-mode .btn-secondary,
+body.dark-mode .btn-outline,
+body.dark-mode .chip,
+body.dark-mode .modal,
+body.dark-mode .form-group input,
+body.dark-mode .form-group select,
+body.dark-mode .report-q-card,
+body.dark-mode .growth-chart-card,
+body.dark-mode .kpi-card,
+body.dark-mode .history-row {
+  background: var(--card-soft);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+body.dark-mode .q-item:hover {
+  background: var(--card-soft);
+}
+
+body.dark-mode .q-item.active,
+body.dark-mode .module-tab.active {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(59, 130, 246, 0.5);
+}
+
+body.dark-mode .rubric-desc,
+body.dark-mode .spoken-box p,
+body.dark-mode .followup-a,
+body.dark-mode .learn-points {
+  color: #cbd5e1;
+}
+
+body.dark-mode .spoken-box {
+  background: rgba(37, 99, 235, 0.12);
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+body.dark-mode .spoken-box h4 {
+  color: #93c5fd;
+}
+
+body.dark-mode .followup-box {
+  background: rgba(217, 119, 6, 0.12);
+  border-color: rgba(251, 191, 36, 0.3);
+}
+
+body.dark-mode .followup-q {
+  color: #fcd34d;
+}
+
+body.dark-mode .learn-card {
+  background: rgba(2, 132, 199, 0.12);
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+body.dark-mode .learn-point-item,
+body.dark-mode .learn-spoken {
+  background: var(--card);
+  border-color: var(--border-strong);
+  color: #e2e8f0;
+}
+
+body.dark-mode .step-hint-box {
+  background: rgba(217, 119, 6, 0.14);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fde68a;
+}
+
+body.dark-mode .btn-voice {
+  background: rgba(59, 130, 246, 0.15);
+  border-color: rgba(59, 130, 246, 0.4);
+  color: #93c5fd;
+}
+
+body.dark-mode .q-status-badge {
+  background: var(--card-soft);
+}
+
+@media (max-width: 960px) {
+  .topbar {
+    height: auto;
+    padding: 8px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .brand h1 {
+    font-size: 14px;
+  }
+
+  .topbar-stats {
+    display: none;
+  }
+
+  .topbar-actions {
+    width: auto;
+    display: flex;
+    gap: 6px;
+  }
+
+  .topbar-actions .btn {
+    min-height: 34px;
+    padding: 6px 10px;
+  }
+
+  .workspace,
+  body.sidebar-pinned .workspace {
+    display: block;
+    padding: 12px 10px 48px;
+  }
+
+  body.sidebar-pinned .sidebar {
+    position: fixed;
+    top: 52px;
+    left: 0;
+    bottom: 0;
+    width: 320px;
+    max-width: 88vw;
+    max-height: none;
+    transform: translateX(-105%);
+    z-index: 45;
+  }
+
+  body.sidebar-pinned.drawer-open .sidebar {
+    transform: translateX(0);
+  }
+
+  .mobile-sidebar-toggle {
+    display: none;
+  }
+
+  .sidebar.mobile-collapsed .sidebar-body {
+    display: flex;
+  }
+
+  .card {
+    padding: 18px 16px;
+  }
+
+  .q-title {
+    font-size: 18px;
+  }
+
+  .shortcut-bar,
+  .answer-label-sub,
+  .btn-kbd {
+    display: none;
+  }
+}

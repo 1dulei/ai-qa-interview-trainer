@@ -8,51 +8,72 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="AI面试陪练" />
   <link rel="manifest" href="manifest.json" />
-  <title>北京 AI 初创 25~30k 测试面试口述刷题与判卷系统（120 题全量版）</title>
+  <title>北京 AI 25~35k 总包测试面试口述刷题与判卷系统（134 题全量版）</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div class="top-progress-track" aria-hidden="true">
+    <div class="top-progress-fill" id="top-progress-fill"></div>
+  </div>
+
   <header class="topbar">
-    <div class="brand">
-      <div class="brand-badge">8Y QA</div>
-      <div>
-        <h1>AI 测试面试口述判卷系统</h1>
-        <p class="subtitle">北京 25~30k + 期权 · 一底两翼（重逻辑口述 + 看代码挑错 · 120 题）</p>
+    <div class="topbar-left">
+      <button class="btn-drawer-toggle" id="btn-drawer-toggle" title="展开/收起题库目录（快捷键 [ ）">
+        <span class="drawer-icon">☰</span>
+        <span id="drawer-current-label">题单</span>
+      </button>
+      <div class="brand">
+        <span class="brand-badge">6Y+</span>
+        <h1>面试沉浸刷题舱</h1>
+        <p class="subtitle">北京 25~35k · 134 题</p>
       </div>
     </div>
 
-    <div class="topbar-stats">
-      <div class="stat-pill">
-        <span class="stat-label">总掌握</span>
-        <span class="stat-value" id="stat-mastered">0 / 120</span>
+    <div class="topbar-right">
+      <div class="topbar-stats">
+        <span class="mini-stat" title="已掌握 / 总题数">掌握 <b id="stat-mastered">0 / 134</b></span>
+        <span class="mini-stat-sep">·</span>
+        <span class="mini-stat" title="今日已练题数">今日 <b id="stat-today">0 题</b></span>
+        <span class="mini-stat-sep">·</span>
+        <button class="mini-stat mini-stat-wrong" id="btn-quick-wrong" title="点击快速只刷错题本">错题 <b id="stat-wrong">0 题</b></button>
       </div>
-      <div class="stat-pill">
-        <span class="stat-label">今日已练</span>
-        <span class="stat-value" id="stat-today">0 题</span>
-      </div>
-      <div class="stat-pill stat-pill-danger">
-        <span class="stat-label">错题本</span>
-        <span class="stat-value" id="stat-wrong">0 题</span>
-      </div>
-    </div>
 
-    <div class="topbar-actions">
-      <button class="btn btn-call" id="btn-open-call" title="模拟真实电话面试：面试官语音发问 + 教练提示 + 连环追问">📞 电话面试</button>
-      <button class="btn btn-growth" id="btn-open-growth" title="查看每日电话面试得分趋势折线图与历史通话档案">📈 曲线 (<span id="stat-calls">0</span>)</button>
-      <button class="btn btn-secondary" id="btn-open-sync" title="用微信一键同步电脑和手机的刷题进度与成长曲线">📲 同步码</button>
-      <button class="btn btn-primary" id="btn-mock-5" title="从全题库随机抽 5 题进行突击模拟面试">🎲 抽5题</button>
-      <button class="btn btn-secondary" id="btn-export" title="导出学习进度与错题本为 JSON 文件备份">💾 备份</button>
-      <label class="btn btn-secondary" for="input-import" title="从备份 JSON 恢复学习进度">📂 导入</label>
-      <input type="file" id="input-import" accept=".json" hidden />
-      <button class="btn btn-outline" id="btn-ai-settings" title="可选配置大模型 API，启用 AI 面试官深度批改">⚙️ AI设置</button>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-icon" id="btn-theme-toggle" title="切换护眼深色 / 纸张浅色模式">🌙</button>
+        <button class="btn btn-call btn-sm-pill" id="btn-open-call" title="模拟真实电话面试：面试官语音发问 + 教练提示 + 连环追问">📞 电话面试</button>
+
+        <div class="tools-menu-wrap">
+          <button class="btn btn-ghost" id="btn-tools-menu" title="更多工具：随机抽题、成长曲线、同步码、备份与 AI 设置">⋯ 工具</button>
+          <div class="tools-dropdown hidden" id="tools-dropdown">
+            <button class="dropdown-item" id="btn-mock-5" title="从全题库随机抽 5 题进行突击模拟面试">🎲 随机抽 5 题突击</button>
+            <button class="dropdown-item" id="btn-open-growth" title="查看每日电话面试得分趋势折线图与历史通话档案">📈 成长曲线 (<span id="stat-calls">0</span>)</button>
+            <button class="dropdown-item" id="btn-open-sync" title="用微信一键同步电脑和手机的刷题进度与成长曲线">📲 手机/电脑同步码</button>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item" id="btn-export" title="导出学习进度与错题本为 JSON 文件备份">💾 导出进度备份</button>
+            <label class="dropdown-item" for="input-import" title="从备份 JSON 恢复学习进度">📂 导入进度恢复</label>
+            <input type="file" id="input-import" accept=".json" hidden />
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item" id="btn-ai-settings" title="可选配置大模型 API，启用 AI 面试官深度批改">⚙️ AI 面试官设置</button>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
+  <div class="drawer-backdrop hidden" id="drawer-backdrop"></div>
+
   <main class="workspace">
-    <!-- 左侧导航栏（手机竖屏支持一键展开/收起，直达答题区） -->
+    <!-- 题库侧边抽屉（默认收起，单栏沉浸作答；点 ☰ 滑出，点 📌 可钉住双栏） -->
     <aside class="sidebar mobile-collapsed" id="sidebar">
+      <div class="sidebar-drawer-head">
+        <span class="sidebar-drawer-title">📚 题库目录（134 题）</span>
+        <div class="sidebar-drawer-actions">
+          <button class="btn-icon-sm" id="btn-pin-sidebar" title="钉住题单为双栏模式">📌</button>
+          <button class="btn-icon-sm" id="btn-close-sidebar" title="收起题单 (Esc)">✕</button>
+        </div>
+      </div>
       <button class="mobile-sidebar-toggle" id="btn-toggle-sidebar">
-        <span id="mobile-sidebar-label">📋 展开模块与题单（共 120 题）</span>
+        <span id="mobile-sidebar-label">📋 展开模块与题单（共 134 题）</span>
         <span id="mobile-sidebar-arrow">▼</span>
       </button>
       <div class="sidebar-body" id="sidebar-body">
@@ -66,7 +87,7 @@
             <button class="chip chip-review" data-status="review">🤔 需复习</button>
             <button class="chip chip-mastered" data-status="mastered">✅ 已掌握</button>
           </div>
-          <input type="text" id="search-input" class="search-input" placeholder="🔍 搜索关键词（如 RAG、期权、死循环、SQL）..." />
+          <input type="text" id="search-input" class="search-input" placeholder="🔍 搜索关键词（如 MCP、RAG、期权、SQL）..." />
         </div>
 
         <div class="mock-banner hidden" id="mock-banner">
@@ -78,14 +99,14 @@
       </div>
     </aside>
 
-    <!-- 右侧作答与判卷区 -->
+    <!-- 居中沉浸作答与判卷舞台 -->
     <section class="stage">
       <div class="card question-card" id="question-card">
         <div class="q-header">
           <div class="q-tags">
-            <span class="tag tag-id" id="q-id">M1-01</span>
-            <span class="tag tag-module" id="q-module-name">M1 代码逻辑挑错</span>
-            <span class="tag tag-cat" id="q-category">看代码找坑</span>
+            <span class="tag tag-id" id="q-id">M7-01</span>
+            <span class="tag tag-module" id="q-module-name">M7 新简历深挖与靶向必考</span>
+            <span class="tag tag-cat" id="q-category">新简历深挖</span>
             <span class="tag tag-freq" id="q-freq">必考 ⭐⭐⭐⭐⭐</span>
           </div>
           <div class="q-status-badge" id="q-status-badge">未刷</div>
@@ -96,22 +117,16 @@
         <div class="q-scenario" id="q-scenario"></div>
 
         <div class="q-code-wrap hidden" id="q-code-wrap">
-          <div class="code-label">📄 面试官展示的代码 / SQL / 日志片段（不用背语法，找出逻辑漏洞并说出原理即可）</div>
+          <div class="code-label">📄 代码 / SQL / 日志片段（不背语法，找出逻辑问题并说出原理即可）</div>
           <pre class="q-code" id="q-code"></pre>
-        </div>
-
-        <!-- 🛟 零基础破冰助学栏（彻底解决“完全没思路、说不上来”） -->
-        <div class="coach-bar">
-          <button class="btn btn-learn" id="btn-toggle-learn">📖 新题没思路？先看 1 分钟速懂卡</button>
-          <button class="btn btn-hint" id="btn-step-hint">💡 递个话头提示（不剧透全文）</button>
         </div>
 
         <div class="learn-card hidden" id="learn-card">
           <div class="learn-card-head">
-            <span>📖 1 分钟零基础速懂卡（先看懂口诀再遮住自己说）</span>
+            <span>📖 1 分钟速懂卡（看懂口诀后遮住自己复述）</span>
             <div class="learn-card-actions">
-              <button class="btn btn-sm btn-voice" id="btn-speak-learn">🔊 语音念给我听</button>
-              <button class="btn btn-sm btn-primary" id="btn-hide-learn">🙈 我看懂了，遮住开始复述</button>
+              <button class="btn btn-sm btn-voice" id="btn-speak-learn">🔊 朗读</button>
+              <button class="btn btn-sm btn-primary" id="btn-hide-learn">🙈 遮住复述</button>
             </div>
           </div>
           <div class="learn-hooks" id="learn-hooks"></div>
@@ -123,22 +138,32 @@
 
         <div class="answer-box">
           <div class="answer-toolbar">
-            <label for="user-answer" class="answer-label">🎙️ 你的口述 / 思路作答（像面试现场一样用大白话分点说出核心逻辑）：</label>
+            <label for="user-answer" class="answer-label">
+              你的口述思路
+              <span class="answer-label-sub">像面试聊天一样分点说大白话</span>
+            </label>
             <div class="voice-controls">
-              <button class="btn btn-voice" id="btn-voice">🎙️ 网页语音口述</button>
-              <span class="voice-tip">📱手机点输入法键盘 <kbd>🎤麦克风</kbd> 最准；💻电脑按 <kbd>Win</kbd>+<kbd>H</kbd></span>
+              <button class="btn btn-ghost btn-sm" id="btn-step-hint" title="递个话头提示，不剧透全文（快捷键 Alt+H）">💡 提示思路</button>
+              <button class="btn btn-ghost btn-sm" id="btn-toggle-learn" title="完全没思路？展开 1 分钟速懂卡">📖 速懂卡</button>
+              <button class="btn btn-voice btn-sm" id="btn-voice" title="网页语音听写；电脑推荐按 Win+H，手机点输入法麦克风">🎙️ 语音输入</button>
             </div>
           </div>
-          <textarea id="user-answer" rows="6" placeholder="先别偷看答案！试着用大白话把 1、2、3 点核心逻辑说出来或敲下来，点击下方按钮立即检验你说得对不对、漏了哪几点..."></textarea>
+          <textarea id="user-answer" rows="7" placeholder="先别看答案，用大白话分 1、2、3 点说出核心思路或敲下来（电脑按 Win+H 语音听写更流畅，Ctrl+Enter 直接提交）..."></textarea>
 
           <div class="submit-row">
-            <button class="btn btn-primary btn-lg" id="btn-grade">📝 提交并检验我说得对不对</button>
-            <button class="btn btn-secondary" id="btn-clear-answer">清空重答</button>
-            <button class="btn btn-outline" id="btn-peek-answer">👀 我完全不会，直接看解析</button>
+            <button class="btn btn-primary btn-lg" id="btn-grade">提交检验 <kbd class="btn-kbd">Ctrl+↵</kbd></button>
+            <button class="btn btn-ghost" id="btn-peek-answer">直接看解析</button>
+            <button class="btn btn-text" id="btn-clear-answer">清空</button>
             <div class="nav-btns">
-              <button class="btn btn-secondary" id="btn-prev">⬅️ 上一题</button>
-              <button class="btn btn-secondary" id="btn-next">下一题 ➡️</button>
+              <button class="btn btn-ghost" id="btn-prev" title="上一题 (Alt + ←)">← 上一题</button>
+              <button class="btn btn-ghost" id="btn-next" title="下一题 (Alt + →)">下一题 →</button>
             </div>
+          </div>
+          <div class="shortcut-bar">
+            <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 提交</span>
+            <span><kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> 切题</span>
+            <span><kbd>Alt</kbd>+<kbd>H</kbd> 提示</span>
+            <span><kbd>[</kbd> 题单目录</span>
           </div>
         </div>
       </div>
@@ -155,7 +180,7 @@
           </div>
 
           <div class="calibrate-block">
-            <span class="calibrate-label">自我校准掌握状态：</span>
+            <span class="calibrate-label">自我校准：</span>
             <button class="btn btn-sm btn-mastered" data-set-status="mastered">✅ 已掌握</button>
             <button class="btn btn-sm btn-review" data-set-status="review">🤔 需复习</button>
             <button class="btn btn-sm btn-wrong" data-set-status="wrong">❌ 进错题本</button>
@@ -165,8 +190,8 @@
         <div class="rubric-list" id="rubric-list"></div>
 
         <div class="ai-bridge-bar">
-          <button class="btn btn-accent" id="btn-copy-prompt">📋 一键复制「本题 + 我的回答」，贴回对话让 Antigravity 深度点评与追问（免费）</button>
-          <button class="btn btn-ai" id="btn-ai-grade">🤖 网页内直连 AI 面试官批改 & 追问</button>
+          <button class="btn btn-accent" id="btn-copy-prompt">📋 复制本题与回答发给 Antigravity 深度点评</button>
+          <button class="btn btn-ai" id="btn-ai-grade">🤖 网页内直连 AI 面试官批改</button>
         </div>
 
         <!-- 可选：网页内 AI 面试官多轮点评区 -->
@@ -183,7 +208,7 @@
         </div>
 
         <div class="spoken-box">
-          <h4>🗣️ 8 年老兵面试现场 40 秒标准口述示范（可直接背诵核心骨架）</h4>
+          <h4>🗣️ 6 年+ 资深测试面试现场 40 秒标准口述示范（直接背核心骨架）</h4>
           <p id="spoken-answer"></p>
         </div>
 
@@ -194,6 +219,11 @@
           </div>
           <button class="btn btn-outline btn-sm" id="btn-toggle-followup">展开追问应对要点</button>
           <div class="followup-a hidden" id="followup-a"></div>
+        </div>
+
+        <div class="result-next-bar">
+          <button class="btn btn-secondary" id="btn-retry-after-peek">🙈 遮住解析，自己复述一遍</button>
+          <button class="btn btn-primary" id="btn-result-next">下一题 →</button>
         </div>
       </div>
     </section>
@@ -262,9 +292,10 @@
           <select id="call-scope-select">
             <option value="adaptive" selected>🎯 智能进阶（推荐：40% 历史错题复考 + 60% 新题推进）</option>
             <option value="wrong_only">🔥 专攻历史错题本与需复习薄弱项</option>
+            <option value="M7">🔥 M7 专场：新简历深挖 &amp; Playwright / AIGC 必考（优先刷！）</option>
             <option value="M1">M1 专场：代码逻辑挑错</option>
             <option value="M2">M2 专场：算法思维与高频 SQL</option>
-            <option value="M3">M3 专场：8 年通用工程底座</option>
+            <option value="M3">M3 专场：6 年+ 通用工程底座</option>
             <option value="M4">M4 专场：大模型与 RAG 评测</option>
             <option value="M5">M5 专场：Agent / 压测 / AI 提效</option>
             <option value="M6">M6 专场：CTO 终面架构与期权谈判</option>
@@ -460,8 +491,9 @@
 
   <div class="toast hidden" id="toast"></div>
 
-  <!-- 6 大模块题库脚本（本地 file:// 双击零跨域加载） -->
+  <!-- 7 大模块题库脚本（本地 file:// 双击零跨域加载，共 134 题） -->
   <script>window.QUESTION_BANK = [];</script>
+  <script src="data/m7_resume_playwright_target.js"></script>
   <script src="data/m1_code_logic.js"></script>
   <script src="data/m2_algo_sql_logic.js"></script>
   <script src="data/m3_qa_owner_base.js"></script>

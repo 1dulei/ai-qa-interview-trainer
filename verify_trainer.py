@@ -19,6 +19,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 INDEX_HTML = os.path.join(ROOT, "index.html")
 APP_JS = os.path.join(ROOT, "app.js")
 DATA_FILES = [
+    ("M7", "data/m7_resume_playwright_target.js"),
     ("M1", "data/m1_code_logic.js"),
     ("M2", "data/m2_algo_sql_logic.js"),
     ("M3", "data/m3_qa_owner_base.js"),
@@ -26,6 +27,7 @@ DATA_FILES = [
     ("M5", "data/m5_agent_perf_aiforqa.js"),
     ("M6", "data/m6_cto_owner_equity.js"),
 ]
+EXPECTED_COUNTS = {"M1": 20, "M2": 20, "M3": 20, "M4": 20, "M5": 20, "M6": 20, "M7": 14}
 
 
 def check_html_and_assets():
@@ -123,7 +125,7 @@ def main():
         questions = load_questions_fallback_python()
         full_parsed = False
 
-    assert len(questions) == 120, f"期望 120 题，实际 {len(questions)} 题"
+    assert len(questions) == 134, f"期望 134 题，实际 {len(questions)} 题"
 
     seen_ids = set()
     mod_counts = {m: 0 for m, _ in DATA_FILES}
@@ -149,9 +151,21 @@ def main():
             assert isinstance(fu, dict) and fu.get("q") and fu.get("a"), f"{qid} 缺少 followUp"
 
     for m, cnt in mod_counts.items():
-        assert cnt == 20, f"模块 {m} 期望 20 题，实际 {cnt} 题"
+        exp = EXPECTED_COUNTS[m]
+        assert cnt == exp, f"模块 {m} 期望 {exp} 题，实际 {cnt} 题"
 
-    print(f"[PASS] 全量 6 模块 120 题结构完整（{mod_counts}），无重复 ID、无缺失字段")
+    print(f"[PASS] 全量 7 模块 134 题结构完整（{mod_counts}），无重复 ID、无缺失字段")
+
+    # 校验无旧版 8 年 / 8Y 口径残留（防面试口误）
+    check_files = [INDEX_HTML, APP_JS] + [os.path.join(ROOT, rel.replace("/", os.sep)) for _, rel in DATA_FILES]
+    legacy_hits = []
+    for fp in check_files:
+        txt = open(fp, "r", encoding="utf-8").read()
+        for pat in ("8年", "8 年", "8Y"):
+            if pat in txt:
+                legacy_hits.append((os.path.basename(fp), pat))
+    assert not legacy_hits, f"发现未清理的旧版 8 年口径残留: {legacy_hits}"
+    print("[PASS] 零残留 8 年 / 8Y 旧口径，与 6 年+ 新简历完全对齐")
 
     if full_parsed:
         # 边界测试 1：空输入与纯空格输入 -> 0 分不崩溃
@@ -164,10 +178,16 @@ def main():
         score = simulate_grade(q_sample, colloquial)
         assert score == 100, f"大白话口述应命中 100 分，实际 {score}"
 
-        # 边界测试 3：XSS 特殊字符输入不触发异常
+        # 边界测试 3：M7 新题（Vibe Testing 抓假断言）大白话口述应命中 100 分
+        q_m7 = next(q for q in questions if q["id"] == "M7-07")
+        m7_ans = "第一它把核心deduct扣款给Mock了没执行；第二只断言200而且if里吞了假200报错；第三没查数据库落库余额和幂等；最后要用变异测试故意改坏一行代码看会不会变红。"
+        m7_score = simulate_grade(q_m7, m7_ans)
+        assert m7_score == 100, f"M7-07 大白话口述应命中 100 分，实际 {m7_score}"
+
+        # 边界测试 4：XSS 特殊字符输入不触发异常
         xss_score = simulate_grade(q_sample, "<script>alert(1)</script>")
         assert xss_score == 0
-        print("[PASS] 判卷边界测试通过（空输入=0分，大白话口语=100分，XSS输入安全=0分）")
+        print("[PASS] 判卷边界测试通过（空输入=0分，M4/M7 大白话口语=100分，XSS输入安全=0分）")
 
     print("ALL VERIFICATION CHECKS PASSED!")
 
