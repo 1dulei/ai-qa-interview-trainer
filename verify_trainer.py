@@ -2,10 +2,13 @@
 """
 自动化质量与边界校验脚本：
 1. 检查 index.html 引用的全部 CSS/JS 文件真实存在且无本地 fetch() 跨域隐患；
-2. 用 Node（若可用）或正则+AST 检查 6 个题库 JS 文件的合法性，并断言：
-   - 总题量 == 120 题（M1~M6 各 20 题）
+2. 用 Node（若可用）或正则检查 7 个题库 JS 文件的合法性，并断言：
+   - 总题量 == 134 题（M1~M6 各 20 题，M7 14 题）
    - 无重复 ID、无缺失字段
    - 每题 4 个 rubric 踩分点，每点 >= 3 个关键词
+   - 每题 spokenAnswer 均为「先说结论 + >= 3 条编号论点（含：）」金字塔口语格式，长度 90~320 字
+   - 全部 134 题把 spokenAnswer 喂给 simulate_grade 均严格得 100 分
+   - 零 8 年/8Y 残留、零内部脱敏代号泄露
 3. 模拟离线同义词判卷逻辑边界测试：空输入、大白话口语命中、XSS 特殊字符安全转义。
 """
 import json
@@ -156,18 +159,60 @@ def main():
 
     print(f"[PASS] 全量 7 模块 134 题结构完整（{mod_counts}），无重复 ID、无缺失字段")
 
-    # 校验无旧版 8 年 / 8Y 口径残留（防面试口误）
-    check_files = [INDEX_HTML, APP_JS] + [os.path.join(ROOT, rel.replace("/", os.sep)) for _, rel in DATA_FILES]
+    # 校验无旧版 8 年 / 8Y 口径残留（防面试口误）与内部脱敏红线词泄露
+    check_files = [INDEX_HTML, APP_JS, os.path.join(ROOT, "styles.css")] + [
+        os.path.join(ROOT, rel.replace("/", os.sep)) for _, rel in DATA_FILES
+    ]
     legacy_hits = []
+    secret_hits = []
+    secret_patterns = ("lollipop", "hssenglish", "teach-web", "xiaohongben", "ktz01", "tloli")
     for fp in check_files:
         txt = open(fp, "r", encoding="utf-8").read()
+        low = txt.lower()
         for pat in ("8年", "8 年", "8Y"):
             if pat in txt:
                 legacy_hits.append((os.path.basename(fp), pat))
+        for sp in secret_patterns:
+            if sp in low:
+                secret_hits.append((os.path.basename(fp), sp))
     assert not legacy_hits, f"发现未清理的旧版 8 年口径残留: {legacy_hits}"
-    print("[PASS] 零残留 8 年 / 8Y 旧口径，与 6 年+ 新简历完全对齐")
+    assert not secret_hits, f"发现内部脱敏红线词泄露: {secret_hits}"
+    print("[PASS] 零残留 8 年 / 8Y 旧口径 & 零内部脱敏红线词泄露")
 
     if full_parsed:
+        # 全量 134 题「先结论后论点」金字塔口语格式 + 100 分判卷一致性校验
+        format_errors = []
+        grade_errors = []
+        lengths = []
+        for q in questions:
+            qid = q["id"]
+            sa = q["spokenAnswer"].strip()
+            lengths.append((len(sa), qid))
+            lines = [ln.strip() for ln in sa.splitlines() if ln.strip()]
+            if not lines or not lines[0].startswith("先说结论："):
+                format_errors.append(f"{qid}: 首行未以 '先说结论：' 开头")
+            pt_lines = [ln for ln in lines[1:] if re.match(r"^\d+[\.\、\)]\s*[^：:]{1,18}[：:].+", ln)]
+            if len(pt_lines) < 3:
+                format_errors.append(f"{qid}: 有效编号论点不足 3 条（实际 {len(pt_lines)} 条）")
+            if not (90 <= len(sa) <= 320):
+                format_errors.append(f"{qid}: 字数 {len(sa)} 超出 90~320 范围")
+
+            score = simulate_grade(q, sa)
+            if score != 100:
+                clean = normalize_text(sa)
+                missed = [
+                    r["point"]
+                    for r in q["rubric"]
+                    if not any(normalize_text(kw) in clean for kw in r["keywords"])
+                ]
+                grade_errors.append(f"{qid}: 得分 {score}，漏命中 {missed}")
+
+        assert not format_errors, f"口述示范金字塔格式校验失败（共 {len(format_errors)} 处）:\n" + "\n".join(format_errors[:15])
+        assert not grade_errors, f"口述示范离线判卷未满 100 分（共 {len(grade_errors)} 题）:\n" + "\n".join(grade_errors[:15])
+        min_len, min_id = min(lengths)
+        max_len, max_id = max(lengths)
+        print(f"[PASS] 全量 134 题金字塔口语格式合规（字数 {min_len}({min_id}) ~ {max_len}({max_id})）& 134/134 判卷满分")
+
         # 边界测试 1：空输入与纯空格输入 -> 0 分不崩溃
         q_sample = next(q for q in questions if q["id"] == "M4-14")
         assert simulate_grade(q_sample, "") == 0

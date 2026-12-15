@@ -414,6 +414,72 @@
     if (hintBtn) hintBtn.textContent = "💡 提示思路";
   }
 
+  function formatSpokenAnswerHtml(rawText) {
+    const raw = String(rawText || "").trim();
+    if (!raw) return "";
+    const lines = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    if (lines.length === 1) {
+      return `<p class="spoken-fallback">${escapeHtml(lines[0])}</p>`;
+    }
+    let thesisHtml = "";
+    const points = [];
+    const extras = [];
+    for (const line of lines) {
+      const thesisMatch = line.match(/^(?:先说结论|结论)[：:]\s*(.+)$/);
+      if (thesisMatch && !thesisHtml) {
+        thesisHtml = `
+          <div class="spoken-thesis">
+            <span class="thesis-badge">🎯 先说结论</span>
+            <span class="thesis-text">${escapeHtml(thesisMatch[1])}</span>
+          </div>
+        `;
+        continue;
+      }
+      const ptMatch = line.match(/^(\d+)[\.\、\)]\s*(.+)$/);
+      if (ptMatch) {
+        const num = ptMatch[1];
+        const body = ptMatch[2];
+        const colonIdx = body.search(/[：:]/);
+        let bodyHtml = "";
+        if (colonIdx > 0 && colonIdx <= 18) {
+          const hook = body.slice(0, colonIdx);
+          const rest = body.slice(colonIdx + 1).trim();
+          bodyHtml = `<strong class="spoken-hook">${escapeHtml(hook)}：</strong><span class="spoken-detail">${escapeHtml(rest)}</span>`;
+        } else {
+          bodyHtml = `<span class="spoken-detail">${escapeHtml(body)}</span>`;
+        }
+        points.push(`
+          <div class="spoken-point-row">
+            <span class="spoken-num">${escapeHtml(num)}</span>
+            <div class="spoken-point-body">${bodyHtml}</div>
+          </div>
+        `);
+      } else {
+        extras.push(`<p class="spoken-fallback">${escapeHtml(line)}</p>`);
+      }
+    }
+    const pointsHtml = points.length ? `<div class="spoken-points">${points.join("")}</div>` : "";
+    return `${thesisHtml}${pointsHtml}${extras.join("")}`;
+  }
+
+  function formatSpokenForTts(rawText) {
+    const cnNums = ["", "第一，", "第二，", "第三，", "第四，", "第五，", "第六，"];
+    return String(rawText || "")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const m = line.match(/^(\d+)[\.\、\)]\s*(.+)$/);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          const prefix = cnNums[n] || `第${n}点，`;
+          return prefix + m[2].replace(/[：:]/, "，");
+        }
+        return line;
+      })
+      .join("。");
+  }
+
   function renderLearnCard(q) {
     if (!q) return;
     document.getElementById("learn-hooks").innerHTML = q.rubric
@@ -422,7 +488,7 @@
     document.getElementById("learn-points").innerHTML = q.rubric
       .map((r, idx) => `<div class="learn-point-item"><b>要点 ${idx + 1} · ${escapeHtml(r.point)}：</b>${escapeHtml(r.desc)}</div>`)
       .join("");
-    document.getElementById("learn-spoken").textContent = `🗣️ 40 秒口述示范：\n${q.spokenAnswer}`;
+    document.getElementById("learn-spoken").innerHTML = `<div class="learn-spoken-title">🗣️ 40 秒大白话口述示范（先结论后论点）</div><div class="spoken-pyramid">${formatSpokenAnswerHtml(q.spokenAnswer)}</div>`;
   }
 
   function renderStepHint(q) {
@@ -538,7 +604,7 @@
       `;
     }).join("");
 
-    document.getElementById("spoken-answer").textContent = q.spokenAnswer;
+    document.getElementById("spoken-answer").innerHTML = formatSpokenAnswerHtml(q.spokenAnswer);
     document.getElementById("followup-q").textContent = q.followUp.q;
     document.getElementById("followup-a").textContent = q.followUp.a;
     document.getElementById("followup-a").classList.add("hidden");
@@ -1298,8 +1364,8 @@
           <div class="report-rubric-chips">${chipsHtml}</div>
           <div class="report-q-ans"><b>你当时主回答：</b>${escapeHtml(r.mainAnswer || "（未作答）")}\n<b>追问（${escapeHtml(r.followUpQ)}）：</b>${escapeHtml(r.followUpAnswer || "（未作答）")}</div>
           <div class="spoken-box" style="margin-bottom:8px;padding:10px 12px;">
-            <h4 style="margin-bottom:4px;">🗣️ 40 秒老兵标准口述参考</h4>
-            <p style="font-size:13px;">${escapeHtml(q ? q.spokenAnswer : "")}</p>
+            <h4 style="margin-bottom:8px;">🗣️ 40 秒大白话口述参考（先结论后论点）</h4>
+            <div class="spoken-pyramid">${formatSpokenAnswerHtml(q ? q.spokenAnswer : "")}</div>
           </div>
           ${needRespeak ? `
             <div class="respeak-box" id="respeak-box-${idx}">
@@ -1637,7 +1703,7 @@
       const q = getCurrentQuestion();
       if (!q) return;
       const hooks = q.rubric.map((r, i) => `第${i + 1}点，${r.point}`).join("；");
-      const text = `这道题叫：${q.title}。记住四个核心破题口诀：${hooks}。下面听一遍 6 年+ 资深测试在面试现场的标准大白话回答：${q.spokenAnswer}`;
+      const text = `这道题叫：${q.title}。记住四个核心破题口诀：${hooks}。下面听一遍 40 秒大白话口述示范：${formatSpokenForTts(q.spokenAnswer)}`;
       // 借用浏览器语音朗读（不依赖电话舱 active 状态）
       stopTts();
       if (!("speechSynthesis" in window)) {
