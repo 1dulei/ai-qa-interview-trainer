@@ -30,7 +30,7 @@ DATA_FILES = [
     ("M5", "data/m5_agent_perf_aiforqa.js"),
     ("M6", "data/m6_cto_owner_equity.js"),
 ]
-EXPECTED_COUNTS = {"M1": 20, "M2": 20, "M3": 20, "M4": 20, "M5": 20, "M6": 20, "M7": 14}
+EXPECTED_COUNTS = {"M1": 20, "M2": 20, "M3": 20, "M4": 20, "M5": 20, "M6": 20, "M7": 21}
 
 
 def check_html_and_assets():
@@ -128,7 +128,7 @@ def main():
         questions = load_questions_fallback_python()
         full_parsed = False
 
-    assert len(questions) == 134, f"期望 134 题，实际 {len(questions)} 题"
+    assert len(questions) == 141, f"期望 141 题，实际 {len(questions)} 题"
 
     seen_ids = set()
     mod_counts = {m: 0 for m, _ in DATA_FILES}
@@ -157,7 +157,18 @@ def main():
         exp = EXPECTED_COUNTS[m]
         assert cnt == exp, f"模块 {m} 期望 {exp} 题，实际 {cnt} 题"
 
-    print(f"[PASS] 全量 7 模块 134 题结构完整（{mod_counts}），无重复 ID、无缺失字段")
+    print(f"[PASS] 全量 7 模块 141 题结构完整（{mod_counts}），无重复 ID、无缺失字段")
+
+    # 校验 CORE_MUST_IDS 精选集合恰好 35 题且全部真实存在
+    with open(APP_JS, "r", encoding="utf-8") as af:
+        app_txt = af.read()
+    m_core = re.search(r"const\s+CORE_MUST_IDS\s*=\s*new\s+Set\(\[(.*?)\]\)", app_txt, re.S)
+    assert m_core, "app.js 缺少 CORE_MUST_IDS 定义"
+    core_ids = re.findall(r'"(M\d+-\d+)"', m_core.group(1))
+    assert len(core_ids) == 35 and len(set(core_ids)) == 35, f"CORE_MUST_IDS 期望 35 个唯一题号，实际 {len(core_ids)}（去重 {len(set(core_ids))}）"
+    invalid_core = sorted(set(core_ids) - seen_ids)
+    assert not invalid_core, f"CORE_MUST_IDS 存在无效题号: {invalid_core}"
+    print(f"[PASS] 核心必背集合 CORE_MUST_IDS 校验通过（恰好 {len(core_ids)} 题且 100% 有效）")
 
     # 校验无旧版 8 年 / 8Y 口径残留（防面试口误）与内部脱敏红线词泄露
     check_files = [INDEX_HTML, APP_JS, os.path.join(ROOT, "styles.css")] + [
@@ -211,7 +222,7 @@ def main():
         assert not grade_errors, f"口述示范离线判卷未满 100 分（共 {len(grade_errors)} 题）:\n" + "\n".join(grade_errors[:15])
         min_len, min_id = min(lengths)
         max_len, max_id = max(lengths)
-        print(f"[PASS] 全量 134 题金字塔口语格式合规（字数 {min_len}({min_id}) ~ {max_len}({max_id})）& 134/134 判卷满分")
+        print(f"[PASS] 全量 141 题金字塔口语格式合规（字数 {min_len}({min_id}) ~ {max_len}({max_id})）& 141/141 判卷满分")
 
         # 边界测试 1：空输入与纯空格输入 -> 0 分不崩溃
         q_sample = next(q for q in questions if q["id"] == "M4-14")

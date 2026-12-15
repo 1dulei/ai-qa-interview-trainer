@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="AI面试陪练" />
   <link rel="manifest" href="manifest.json" />
-  <title>北京 AI 25~35k 总包测试面试口述刷题与判卷系统（134 题全量版）</title>
+  <title>北京 AI 25~35k 总包测试面试口述刷题与判卷系统（141 题 · 35 题核心必背）</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -25,13 +25,15 @@
       <div class="brand">
         <span class="brand-badge">6Y+</span>
         <h1>面试沉浸刷题舱</h1>
-        <p class="subtitle">北京 25~35k · 134 题</p>
+        <p class="subtitle">北京 25~35k · 141 题</p>
       </div>
     </div>
 
     <div class="topbar-right">
       <div class="topbar-stats">
-        <span class="mini-stat" title="已掌握 / 总题数">掌握 <b id="stat-mastered">0 / 134</b></span>
+        <button class="mini-stat mini-stat-core" id="btn-quick-core" title="点击一键专攻 35 道生死必背核心题（决定 80% Offer）">🔥 必背 <b id="stat-core">0 / 35</b></button>
+        <span class="mini-stat-sep">·</span>
+        <span class="mini-stat" title="已掌握 / 总题数">掌握 <b id="stat-mastered">0 / 141</b></span>
         <span class="mini-stat-sep">·</span>
         <span class="mini-stat" title="今日已练题数">今日 <b id="stat-today">0 题</b></span>
         <span class="mini-stat-sep">·</span>
@@ -66,14 +68,14 @@
     <!-- 题库侧边抽屉（默认收起，单栏沉浸作答；点 ☰ 滑出，点 📌 可钉住双栏） -->
     <aside class="sidebar mobile-collapsed" id="sidebar">
       <div class="sidebar-drawer-head">
-        <span class="sidebar-drawer-title">📚 题库目录（134 题）</span>
+        <span class="sidebar-drawer-title">📚 题库目录（141 题）</span>
         <div class="sidebar-drawer-actions">
           <button class="btn-icon-sm" id="btn-pin-sidebar" title="钉住题单为双栏模式">📌</button>
           <button class="btn-icon-sm" id="btn-close-sidebar" title="收起题单 (Esc)">✕</button>
         </div>
       </div>
       <button class="mobile-sidebar-toggle" id="btn-toggle-sidebar">
-        <span id="mobile-sidebar-label">📋 展开模块与题单（共 134 题）</span>
+        <span id="mobile-sidebar-label">📋 展开模块与题单（共 141 题）</span>
         <span id="mobile-sidebar-arrow">▼</span>
       </button>
       <div class="sidebar-body" id="sidebar-body">
@@ -290,9 +292,10 @@
         <div class="form-group">
           <label for="call-scope-select">智能组卷策略</label>
           <select id="call-scope-select">
+            <option value="CORE">🔥 核心必背 35 题专场（一面基本功 + 简历深挖 + AI杀手锏）</option>
             <option value="adaptive" selected>🎯 智能进阶（推荐：40% 历史错题复考 + 60% 新题推进）</option>
-            <option value="wrong_only">🔥 专攻历史错题本与需复习薄弱项</option>
-            <option value="M7">🔥 M7 专场：新简历深挖 &amp; Playwright / AIGC 必考（优先刷！）</option>
+            <option value="wrong_only">❌ 专攻历史错题本与需复习薄弱项</option>
+            <option value="M7">🔥 M7 专场：新简历深挖 &amp; 一面基本功 / Playwright / AIGC（21 题）</option>
             <option value="M1">M1 专场：代码逻辑挑错</option>
             <option value="M2">M2 专场：算法思维与高频 SQL</option>
             <option value="M3">M3 专场：6 年+ 通用工程底座</option>

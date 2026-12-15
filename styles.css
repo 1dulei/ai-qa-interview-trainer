@@ -2007,6 +2007,60 @@ body.dark-mode .topbar {
   text-decoration: underline;
 }
 
+.mini-stat-core {
+  background: rgba(234, 88, 12, 0.1);
+  border: 1px solid rgba(234, 88, 12, 0.35);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font: inherit;
+  color: #c2410c;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mini-stat-core b {
+  color: #ea580c;
+}
+
+.mini-stat-core:hover {
+  background: rgba(234, 88, 12, 0.18);
+}
+
+.mini-stat-core.active {
+  background: #ea580c;
+  border-color: #ea580c;
+  color: #ffffff;
+}
+
+.mini-stat-core.active b {
+  color: #ffffff;
+}
+
+.module-tab.core-tab {
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #c2410c;
+}
+
+.module-tab.core-tab:hover {
+  border-color: #ea580c;
+}
+
+.module-tab.core-tab.active {
+  background: #ffedd5;
+  border-color: #ea580c;
+  color: #9a3412;
+  font-weight: 800;
+}
+
+.tag-freq.is-core {
+  background: #ffedd5;
+  color: #c2410c;
+  border: 1px solid #fdba74;
+  font-weight: 700;
+}
+
 .topbar-actions {
   gap: 6px;
   flex-wrap: nowrap;
@@ -2390,6 +2444,44 @@ body.dark-mode .q-item.active,
 body.dark-mode .module-tab.active {
   background: rgba(59, 130, 246, 0.16);
   border-color: rgba(59, 130, 246, 0.5);
+}
+
+body.dark-mode .mini-stat-core {
+  background: rgba(249, 115, 22, 0.18);
+  border-color: rgba(251, 146, 60, 0.45);
+  color: #fdba74;
+}
+
+body.dark-mode .mini-stat-core b {
+  color: #fed7aa;
+}
+
+body.dark-mode .mini-stat-core.active {
+  background: #ea580c;
+  border-color: #f97316;
+  color: #ffffff;
+}
+
+body.dark-mode .mini-stat-core.active b {
+  color: #ffffff;
+}
+
+body.dark-mode .module-tab.core-tab {
+  background: rgba(234, 88, 12, 0.14);
+  border-color: rgba(251, 146, 60, 0.45);
+  color: #fdba74;
+}
+
+body.dark-mode .module-tab.core-tab.active {
+  background: rgba(234, 88, 12, 0.28);
+  border-color: #f97316;
+  color: #ffedd5;
+}
+
+body.dark-mode .tag-freq.is-core {
+  background: rgba(234, 88, 12, 0.22);
+  color: #fdba74;
+  border-color: rgba(251, 146, 60, 0.45);
 }
 
 body.dark-mode .rubric-desc,

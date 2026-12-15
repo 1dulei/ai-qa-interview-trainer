@@ -5,9 +5,24 @@
   const AI_CFG_KEY = "ai_qa_trainer_llm_cfg_v1";
   const UI_PREF_KEY = "ai_qa_trainer_ui_pref_v1";
 
+  const CORE_MUST_IDS = new Set([
+    "M7-01", "M7-02", "M7-03", "M7-04", "M7-05", "M7-06", "M7-07", "M7-08", "M7-09",
+    "M7-11", "M7-12", "M7-13", "M7-14", "M7-15", "M7-16", "M7-17", "M7-18", "M7-19", "M7-20", "M7-21",
+    "M4-01", "M4-04", "M4-06", "M4-09", "M4-14",
+    "M5-02", "M5-13", "M5-15",
+    "M3-11",
+    "M1-01", "M1-16", "M2-12",
+    "M6-01", "M6-07", "M6-15"
+  ]);
+
+  function isCoreQuestion(qid) {
+    return CORE_MUST_IDS.has(qid);
+  }
+
   const MODULE_META = [
-    { id: "ALL", name: "全部模块", short: "全部 134 题" },
-    { id: "M7", name: "M7 新简历深挖与靶向必考", short: "🔥 M7 简历/PW" },
+    { id: "ALL", name: "全部模块", short: "全部 141 题" },
+    { id: "CORE", name: "🔥 核心必背 35 题（决定 80% Offer）", short: "🔥 核心必背 35 题（优先背！）" },
+    { id: "M7", name: "M7 新简历深挖与靶向必考", short: "🔥 M7 简历/基本功" },
     { id: "M1", name: "M1 代码逻辑挑错", short: "M1 代码挑错" },
     { id: "M2", name: "M2 算法与SQL逻辑", short: "M2 算法/SQL" },
     { id: "M3", name: "M3 6年+通用底座", short: "M3 工程底座" },
@@ -198,6 +213,8 @@
     if (state.mockIds) {
       const idSet = new Set(state.mockIds);
       list = questions.filter((q) => idSet.has(q.id));
+    } else if (state.activeModule === "CORE") {
+      list = list.filter((q) => isCoreQuestion(q.id));
     } else if (state.activeModule !== "ALL") {
       list = list.filter((q) => q.module === state.activeModule);
     }
@@ -259,12 +276,20 @@
   function renderStats() {
     let mastered = 0;
     let wrong = 0;
+    let coreMastered = 0;
     for (const q of questions) {
       const st = getRecord(q.id).status;
-      if (st === "mastered") mastered++;
+      if (st === "mastered") {
+        mastered++;
+        if (isCoreQuestion(q.id)) coreMastered++;
+      }
       if (st === "wrong") wrong++;
     }
     const todayArr = state.progress.daily[getTodayKey()] || [];
+    const coreEl = document.getElementById("stat-core");
+    if (coreEl) coreEl.textContent = `${coreMastered} / ${CORE_MUST_IDS.size}`;
+    const coreBtn = document.getElementById("btn-quick-core");
+    if (coreBtn) coreBtn.classList.toggle("active", !state.mockIds && state.activeModule === "CORE");
     document.getElementById("stat-mastered").textContent = `${mastered} / ${questions.length}`;
     document.getElementById("stat-today").textContent = `${todayArr.length} 题`;
     document.getElementById("stat-wrong").textContent = `${wrong} 题`;
@@ -279,13 +304,19 @@
   function renderModuleTabs() {
     const container = document.getElementById("module-tabs");
     container.innerHTML = MODULE_META.map((m) => {
-      const modQs = m.id === "ALL" ? questions : questions.filter((q) => q.module === m.id);
+      const modQs =
+        m.id === "ALL"
+          ? questions
+          : m.id === "CORE"
+            ? questions.filter((q) => isCoreQuestion(q.id))
+            : questions.filter((q) => q.module === m.id);
       const done = modQs.filter((q) => getRecord(q.id).status === "mastered").length;
       const pct = modQs.length ? Math.round((done / modQs.length) * 100) : 0;
       const active = !state.mockIds && state.activeModule === m.id ? "active" : "";
-      const full = m.id === "ALL" ? "full-width" : "";
+      const full = m.id === "ALL" || m.id === "CORE" ? "full-width" : "";
+      const coreCls = m.id === "CORE" ? "core-tab" : "";
       return `
-        <button class="module-tab ${active} ${full}" data-module="${m.id}">
+        <button class="module-tab ${active} ${full} ${coreCls}" data-module="${m.id}">
           <div class="module-tab-top">
             <span>${escapeHtml(m.short)}</span>
             <span>${done}/${modQs.length}</span>
@@ -301,6 +332,10 @@
       btn.addEventListener("click", () => {
         state.mockIds = null;
         state.activeModule = btn.dataset.module;
+        const list = getFilteredQuestions();
+        if (list.length > 0 && !list.some((q) => q.id === state.currentId)) {
+          state.currentId = list[0].id;
+        }
         renderAll();
       });
     });
@@ -334,7 +369,7 @@
             <span>${escapeHtml(q.id)} · ${escapeHtml(q.category)}</span>
             <span>${statusLabel(rec.status)}</span>
           </div>
-          <div class="q-item-title">${escapeHtml(q.title)}</div>
+          <div class="q-item-title">${isCoreQuestion(q.id) ? "🔥 " : ""}${escapeHtml(q.title)}</div>
         </div>
       `;
     }).join("");
@@ -525,7 +560,10 @@
     document.getElementById("q-id").textContent = q.id;
     document.getElementById("q-module-name").textContent = modInfo ? modInfo.name : q.module;
     document.getElementById("q-category").textContent = q.category;
-    document.getElementById("q-freq").textContent = q.frequency;
+    const freqEl = document.getElementById("q-freq");
+    const isCore = isCoreQuestion(q.id);
+    freqEl.textContent = isCore ? `🔥 核心必背 (${CORE_MUST_IDS.size}题)` : "👀 熟读 / 查漏";
+    freqEl.classList.toggle("is-core", isCore);
 
     const badge = document.getElementById("q-status-badge");
     badge.textContent = statusLabel(rec.status);
@@ -971,6 +1009,16 @@
       if (picked.length < count) {
         questions.forEach(addIfValid);
       }
+      return picked;
+    }
+
+    if (scope === "CORE") {
+      const coreList = questions.filter((q) => isCoreQuestion(q.id));
+      coreList
+        .filter((q) => getRecord(q.id).status === "wrong" || getRecord(q.id).status === "review")
+        .forEach(addIfValid);
+      coreList.filter((q) => getRecord(q.id).status === "todo").forEach(addIfValid);
+      coreList.forEach(addIfValid);
       return picked;
     }
 
@@ -1868,6 +1916,29 @@
     toolsDropdown.addEventListener("click", () => closeToolsMenu());
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".tools-menu-wrap")) closeToolsMenu();
+    });
+
+    document.getElementById("btn-quick-core").addEventListener("click", () => {
+      state.mockIds = null;
+      if (state.activeModule === "CORE") {
+        state.activeModule = "ALL";
+        renderAll();
+        showToast("📚 已切回全部 141 题完整题库");
+        return;
+      }
+      state.activeModule = "CORE";
+      state.activeStatus = "all";
+      state.searchQuery = "";
+      document.getElementById("search-input").value = "";
+      document.querySelectorAll("#status-filters .chip").forEach((c) => {
+        c.classList.toggle("active", c.dataset.status === "all");
+      });
+      const list = getFilteredQuestions();
+      const firstTodo = list.find((q) => getRecord(q.id).status !== "mastered") || list[0];
+      if (firstTodo) state.currentId = firstTodo.id;
+      renderAll();
+      setDrawerOpen(false);
+      showToast(`🔥 已开启「核心必背 ${CORE_MUST_IDS.size} 题」专攻模式（决定 80% Offer）`);
     });
 
     document.getElementById("btn-quick-wrong").addEventListener("click", () => {
